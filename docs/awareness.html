@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Awareness &amp; Quiz — CyberShield 360</title>
+  <link href="assets/vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/styles.css" rel="stylesheet">
+</head>
+<body>
+  <div class="cs-app" id="cs-shell">
+    <div class="cs-main">
+      <header class="cs-topbar" id="cs-topbar"></header>
+      <main class="cs-content">
+        <div id="alertBox"></div>
+
+        <!-- Learning Cards -->
+        <div class="row g-3 mb-4">
+          <div class="col-md-4">
+            <div class="cs-card h-100">
+              <i class="bi bi-link-45deg fs-3 text-info"></i>
+              <h2 class="h6 fw-semibold text-white mt-2">Phishing Awareness</h2>
+              <p class="small cs-muted mb-0">Inspect the root domain before clicking. Watch for HTTP-only sites, IP URLs, lookalike misspellings, URL shorteners, and artificial urgency claiming your bank/KYC will be blocked today.</p>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="cs-card h-100">
+              <i class="bi bi-exclamation-octagon fs-3 text-danger"></i>
+              <h2 class="h6 fw-semibold text-white mt-2">Digital Arrest Scams</h2>
+              <p class="small cs-muted mb-0">Police, CBI, ED, and courts never conduct arrests on video calls or ask for "security deposits". Disconnect immediately, keep evidence, and call <strong>1930</strong> or report at <strong>cybercrime.gov.in</strong>.</p>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="cs-card h-100">
+              <i class="bi bi-android2 fs-3 text-success"></i>
+              <h2 class="h6 fw-semibold text-white mt-2">Malicious Android Apps</h2>
+              <p class="small cs-muted mb-0">Never sideload APKs from chats (fake challans, KYC apps, invites). Watch for dangerous combinations like <span class="cs-mono">READ_SMS</span> + <span class="cs-mono">BIND_ACCESSIBILITY_SERVICE</span> + <span class="cs-mono">SYSTEM_ALERT_WINDOW</span>.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-4">
+          <div class="col-lg-8">
+            <div class="cs-card">
+              <div class="cs-card-header">
+                <h2 class="cs-card-title"><i class="bi bi-patch-question text-info me-2"></i>Interactive Cybersecurity Quiz</h2>
+                <span class="badge bg-dark border border-secondary text-light">10 Questions</span>
+              </div>
+              <form id="quizForm">
+                <div id="quizContainer"><p class="cs-muted">Loading quiz questions...</p></div>
+                <button type="submit" class="btn btn-primary mt-3 d-none" id="submitQuizBtn">
+                  <i class="bi bi-check2-circle me-1"></i>Submit Quiz &amp; Save Score
+                </button>
+              </form>
+              <div id="quizResult" class="mt-4"></div>
+            </div>
+          </div>
+
+          <div class="col-lg-4">
+            <div class="cs-card">
+              <h2 class="cs-card-title mb-3"><i class="bi bi-trophy text-warning me-2"></i>Your Saved Quiz History</h2>
+              <div id="quizHistory"><p class="small cs-muted">Loading...</p></div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/vendor/bootstrap.bundle.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    initAppLayout({ active: "awareness", title: "Cybersecurity Awareness & Quiz" });
+
+    async function loadQuiz() {
+      try {
+        const data = await CS.request("/api/awareness/quiz");
+        const container = document.getElementById("quizContainer");
+        container.innerHTML = data.questions.map((q, idx) => `
+          <div class="p-3 rounded mb-3" style="background:rgba(12,21,40,0.8);border:1px solid var(--cs-border)">
+            <div class="fw-semibold text-white mb-2">${idx + 1}. ${CS.esc(q.question)}</div>
+            ${q.options.map((opt, oi) => `
+              <div class="form-check mb-1">
+                <input class="form-check-input" type="radio" name="${q.id}" id="${q.id}_${oi}" value="${oi}" required>
+                <label class="form-check-label small" for="${q.id}_${oi}">${CS.esc(opt)}</label>
+              </div>
+            `).join("")}
+          </div>
+        `).join("");
+        document.getElementById("submitQuizBtn").classList.remove("d-none");
+      } catch (err) {
+        CS.showAlert("alertBox", err.message, "danger");
+      }
+    }
+
+    async function loadQuizHistory() {
+      try {
+        const items = await CS.request("/api/awareness/quiz/history");
+        const box = document.getElementById("quizHistory");
+        box.innerHTML = items.length ? items.map(r => `
+          <div class="d-flex justify-content-between align-items-center p-2 rounded mb-2" style="background:rgba(12,21,40,0.8)">
+            <div>
+              <div class="fw-semibold text-white">${r.score}/${r.total_questions} (${r.percentage}%)</div>
+              <div class="small cs-muted">${CS.formatDate(r.created_at)}</div>
+            </div>
+            <span class="badge ${r.percentage >= 70 ? "bg-success" : r.percentage >= 40 ? "bg-warning text-dark" : "bg-danger"}">${r.percentage >= 70 ? "Passed" : "Review"}</span>
+          </div>
+        `).join("") : `<p class="small cs-muted mb-0">No attempts saved yet. Take the quiz to track your cyber readiness!</p>`;
+      } catch {}
+    }
+
+    document.getElementById("quizForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      CS.clearAlert("alertBox");
+      const answers = {};
+      document.querySelectorAll('#quizContainer input[type="radio"]:checked').forEach(r => {
+        answers[r.name] = parseInt(r.value, 10);
+      });
+      const btn = document.getElementById("submitQuizBtn");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Grading...`;
+      try {
+        const res = await CS.request("/api/awareness/quiz/submit", {
+          method: "POST",
+          body: { category: "all", answers },
+        });
+        const reviewHtml = res.review.map((r, i) => `
+          <div class="p-2 rounded mb-2 small" style="background:rgba(12,21,40,0.9);border-left:3px solid ${r.is_correct ? "#10b981" : "#ef4444"}">
+            <div class="fw-semibold text-white">${i + 1}. ${r.is_correct ? "Correct" : "Incorrect"} — ${CS.esc(r.question)}</div>
+            <div class="cs-muted mt-1">${CS.esc(r.explanation)}</div>
+          </div>`).join("");
+        document.getElementById("quizResult").innerHTML = `
+          <div class="alert ${res.percentage >= 70 ? "alert-success" : "alert-warning"}">
+            <h3 class="h5 fw-bold mb-1">Score: ${res.score}/${res.total_questions} (${res.percentage}%)</h3>
+            <p class="small mb-0">Result saved to your profile and reflected in your Personal Cyber Safety Score.</p>
+          </div>
+          ${reviewHtml}`;
+        loadQuizHistory();
+      } catch (err) {
+        CS.showAlert("alertBox", err.message, "danger");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="bi bi-check2-circle me-1"></i>Retake &amp; Save Score`;
+      }
+    });
+
+    loadQuiz();
+    loadQuizHistory();
+  </script>
+</body>
+</html>

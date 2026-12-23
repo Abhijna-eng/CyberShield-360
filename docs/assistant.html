@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cyber AI Assistant — CyberShield 360</title>
+  <link href="assets/vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/styles.css" rel="stylesheet">
+</head>
+<body>
+  <div class="cs-app" id="cs-shell">
+    <div class="cs-main">
+      <header class="cs-topbar" id="cs-topbar"></header>
+      <main class="cs-content">
+        <div id="alertBox"></div>
+
+        <div class="row g-4">
+          <div class="col-lg-8">
+            <div class="cs-card">
+              <div class="cs-card-header">
+                <h2 class="cs-card-title"><i class="bi bi-robot text-info me-2"></i>CyberShield AI Security Advisor</h2>
+                <span class="badge bg-dark border border-secondary text-info" id="sourceBadge">Ready</span>
+              </div>
+              <div class="cs-chat-box mb-3" id="chatBox">
+                <div class="cs-msg cs-msg-bot">
+                  Hello! I'm your <strong>CyberShield 360 AI Assistant</strong>. Ask me about phishing attacks,
+                  digital arrest scams, malicious Android APKs, UPI/OTP fraud, password hygiene, or reporting cybercrime in India (<strong>1930</strong>).
+                </div>
+              </div>
+              <form id="chatForm" class="d-flex gap-2">
+                <input type="text" class="form-control" id="chatInput" placeholder="Ask a cybersecurity question..." required autocomplete="off">
+                <button type="submit" class="btn btn-primary px-4" id="sendBtn"><i class="bi bi-send"></i></button>
+              </form>
+            </div>
+          </div>
+
+          <div class="col-lg-4">
+            <div class="cs-card">
+              <h2 class="cs-card-title mb-3">Quick Topics</h2>
+              <div class="d-grid gap-2" id="topicList"></div>
+              <hr class="border-secondary border-opacity-25 my-3">
+              <div class="small cs-muted">
+                <i class="bi bi-shield-lock text-success me-1"></i>
+                Never paste real passwords, OTPs, CVVs, or bank PINs into any chat.
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/vendor/bootstrap.bundle.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    initAppLayout({ active: "assistant", title: "Cyber AI Assistant" });
+
+    const history = [];
+    const chatBox = document.getElementById("chatBox");
+
+    function appendMessage(role, content) {
+      const div = document.createElement("div");
+      div.className = `cs-msg ${role === "user" ? "cs-msg-user" : "cs-msg-bot"}`;
+      div.innerHTML = role === "user" ? CS.esc(content) : CS.renderSimpleMarkdown(content);
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function sendMessage(text) {
+      CS.clearAlert("alertBox");
+      appendMessage("user", text);
+      history.push({ role: "user", content: text });
+      const btn = document.getElementById("sendBtn");
+      btn.disabled = true;
+
+      const typing = document.createElement("div");
+      typing.className = "cs-msg cs-msg-bot cs-muted small";
+      typing.innerHTML = `<span class="spinner-grow spinner-grow-sm me-2"></span>Thinking...`;
+      chatBox.appendChild(typing);
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      try {
+        const res = await CS.request("/api/assistant/chat", {
+          method: "POST",
+          body: { message: text, history: history.slice(-8) },
+        });
+        typing.remove();
+        appendMessage("assistant", res.reply);
+        history.push({ role: "assistant", content: res.reply });
+        document.getElementById("sourceBadge").textContent = res.source;
+      } catch (err) {
+        typing.remove();
+        CS.showAlert("alertBox", err.message, "danger");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById("chatForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      sendMessage(text);
+    });
+
+    CS.request("/api/assistant/topics").then(data => {
+      const list = document.getElementById("topicList");
+      list.innerHTML = (data.topics || []).map(t =>
+        `<button type="button" class="btn btn-sm btn-outline-info text-start">${CS.esc(t)}</button>`
+      ).join("");
+      list.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => sendMessage(btn.textContent));
+      });
+    }).catch(() => {});
+
+    const preset = new URLSearchParams(location.search).get("q");
+    if (preset) {
+      const box = document.querySelector("textarea, input[type=text]");
+      if (box) { box.value = preset.slice(0, 900); box.focus(); }
+    }
+  </script>
+</body>
+</html>

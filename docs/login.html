@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <!-- Login is disabled for now. Delete this line to re-enable this page. -->
+  <script>location.replace("dashboard.html");</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — CyberShield 360</title>
+  <link href="assets/vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/styles.css" rel="stylesheet">
+</head>
+<body>
+  <div class="cs-auth-wrap">
+    <div class="cs-auth-card">
+      <div class="text-center mb-4">
+        <a href="index.html" class="d-inline-flex align-items-center gap-2 text-white fw-bold fs-4 mb-2">
+          <img src="assets/logo.svg" width="38" height="38" alt="CyberShield 360">
+          <span>CyberShield <span style="color:var(--cs-cyan)">360</span></span>
+        </a>
+        <p class="cs-muted small mb-0">Sign in to access your personal cyber defense workspace</p>
+      </div>
+
+      <div id="alertBox"></div>
+
+      <form id="loginForm" novalidate>
+        <div class="mb-3">
+          <label class="form-label" for="email">Email Address</label>
+          <input type="email" class="form-control" id="email" placeholder="you@example.com" required autocomplete="email">
+        </div>
+        <div class="mb-4">
+          <label class="form-label" for="password">Password</label>
+          <input type="password" class="form-control" id="password" placeholder="Enter your password" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary w-100 py-2" id="submitBtn">
+          <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
+        </button>
+      </form>
+
+      <div class="text-center mt-4 small cs-muted">
+        Don't have an account? <a href="register.html" class="fw-semibold">Create one</a>
+      </div>
+      <div class="text-center mt-2">
+        <a href="digital-arrest.html" class="small text-danger"><i class="bi bi-telephone-fill me-1"></i>Digital Arrest Emergency Help (no login needed)</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/vendor/bootstrap.bundle.min.js"></script>
+  <script src="js/api.js"></script>
+  <script>
+    if (CS.getToken()) window.location.href = "dashboard.html";
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      CS.clearAlert("alertBox");
+      const btn = document.getElementById("submitBtn");
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+
+      if (!email || !password) {
+        return CS.showAlert("alertBox", "Please enter both email and password.", "warning");
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Signing in...`;
+      try {
+        const res = await CS.request("/api/auth/login", {
+          method: "POST",
+          body: { email, password },
+        });
+        CS.saveSession(res.access_token, res.user);
+        const params = new URLSearchParams(window.location.search);
+        const next = params.get("next");
+        const safeNext = next && /^[a-z0-9-]+\.html$/i.test(next) ? next : "dashboard.html";
+        window.location.href = safeNext;
+      } catch (err) {
+        CS.showAlert("alertBox", err.message, "danger");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="bi bi-box-arrow-in-right me-1"></i> Sign In`;
+      }
+    });
+  </script>
+</body>
+</html>

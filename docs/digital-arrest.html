@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Digital Arrest Emergency Mode — CyberShield 360</title>
+  <link href="assets/vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/styles.css" rel="stylesheet">
+</head>
+<body>
+  <div class="cs-app" id="cs-shell">
+    <div class="cs-main">
+      <header class="cs-topbar" id="cs-topbar"></header>
+      <main class="cs-content">
+        <!-- Emergency Hero -->
+        <div class="cs-emergency-hero mb-4">
+          <div class="row align-items-center g-4">
+            <div class="col-lg-8">
+              <span class="badge bg-danger mb-2"><i class="bi bi-broadcast me-1"></i>EMERGENCY PROTECTION — INDIA</span>
+              <h2 class="display-6 fw-bold text-white mb-2">There is NO "Digital Arrest" in Indian Law.</h2>
+              <p class="lead text-light opacity-90 mb-0">
+                No Police, CBI, ED, Narcotics, RBI, or Supreme Court officer ever arrests, interrogates, or demands money over Skype, WhatsApp, or video calls. <strong>Hang up immediately.</strong>
+              </p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+              <div class="p-3 rounded mb-2 text-center" style="background:rgba(0,0,0,0.35);border:1px solid rgba(239,68,68,0.5)">
+                <div class="small text-uppercase text-danger fw-semibold">National Cybercrime Helpline</div>
+                <div class="display-4 fw-bold text-white">1930</div>
+                <div class="small cs-muted">24×7 Toll-Free • Call immediately for financial fraud</div>
+              </div>
+              <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener noreferrer" class="btn btn-danger btn-lg w-100 fw-semibold">
+                <i class="bi bi-box-arrow-up-right me-2"></i>Report at cybercrime.gov.in
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div id="alertBox"></div>
+        <div class="cs-card mb-4">
+          <form id="daForm">
+            <label class="form-label fw-semibold" for="daInput">Check a suspicious message or call transcript</label>
+            <textarea id="daInput" class="form-control mb-2" rows="5" maxlength="15000" placeholder="Paste what the caller or message said" required></textarea>
+            <button type="submit" class="btn btn-danger" id="daBtn">Check for scam signs</button>
+          </form>
+        </div>
+        <div id="resultArea"></div>
+
+        <div class="row g-4 mb-4">
+          <!-- Immediate Safety Instructions -->
+          <div class="col-lg-6">
+            <div class="cs-card h-100">
+              <h3 class="cs-card-title text-danger mb-3"><i class="bi bi-shield-exclamation me-2"></i>DO THIS RIGHT NOW</h3>
+              <ol class="ps-3 mb-0">
+                <li class="mb-2"><strong>Disconnect the call immediately.</strong> Do not stay on video or audio call out of fear.</li>
+                <li class="mb-2"><strong>Do NOT transfer money</strong> to any "verification", "RBI safe", or "bail" bank account or UPI ID.</li>
+                <li class="mb-2"><strong>Do NOT share OTPs,</strong> PINs, CVVs, net banking passwords, Aadhaar/PAN photos, or bank statements.</li>
+                <li class="mb-2"><strong>Never install screen-sharing apps</strong> (AnyDesk, TeamViewer, RustDesk) or APK files sent by callers.</li>
+                <li class="mb-2"><strong>Tell a trusted family member or friend</strong> immediately — scammers rely on isolation and panic.</li>
+                <li class="mb-0"><strong>Verify independently:</strong> visit your nearest local police station in person if you genuinely doubt a notice.</li>
+              </ol>
+            </div>
+          </div>
+
+          <!-- Warning Signs -->
+          <div class="col-lg-6">
+            <div class="cs-card h-100">
+              <h3 class="cs-card-title text-warning mb-3"><i class="bi bi-eye-fill me-2"></i>Red Flags of Fake Authority Calls</h3>
+              <ul class="list-unstyled mb-0">
+                <li class="mb-2"><i class="bi bi-x-circle-fill text-danger me-2"></i>Claims a FedEx/DHL/customs parcel in your name contains drugs, passports, or contraband.</li>
+                <li class="mb-2"><i class="bi bi-x-circle-fill text-danger me-2"></i>Caller wears a police/CBI uniform on a fake "station" backdrop over WhatsApp or Skype video.</li>
+                <li class="mb-2"><i class="bi bi-x-circle-fill text-danger me-2"></i>Sends PDF "arrest warrants" or "RBI clearance letters" via WhatsApp/email.</li>
+                <li class="mb-2"><i class="bi bi-x-circle-fill text-danger me-2"></i>Orders you to keep the camera on continuously and forbids telling family or lawyers.</li>
+                <li class="mb-2"><i class="bi bi-x-circle-fill text-danger me-2"></i>Promises funds transferred for "investigation" will be refunded after clearance.</li>
+                <li class="mb-0"><i class="bi bi-x-circle-fill text-danger me-2"></i>Uses urgency ("arrest in 2 hours") or spoofs government/TRAI phone numbers.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-4">
+          <!-- Evidence Preservation -->
+          <div class="col-lg-6">
+            <div class="cs-card h-100">
+              <h3 class="cs-card-title text-info mb-3"><i class="bi bi-camera-fill me-2"></i>Evidence Preservation Checklist</h3>
+              <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="c1"><label class="form-check-label" for="c1">Screenshot caller phone numbers, WhatsApp/Skype profiles &amp; call logs</label></div>
+              <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="c2"><label class="form-check-label" for="c2">Save all chat messages, fake warrant PDFs, emails, and SMS headers</label></div>
+              <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="c3"><label class="form-check-label" for="c3">Note exact date, time, amount, UPI ID / bank account &amp; UTR reference number</label></div>
+              <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="c4"><label class="form-check-label" for="c4">Do NOT delete evidence or factory-reset your phone before filing the complaint</label></div>
+              <a href="evidence-locker.html" class="btn btn-outline-info btn-sm"><i class="bi bi-safe2 me-1"></i>Store Evidence Securely in Evidence Locker</a>
+            </div>
+          </div>
+
+          <!-- Official Reporting Steps -->
+          <div class="col-lg-6">
+            <div class="cs-card h-100">
+              <h3 class="cs-card-title text-success mb-3"><i class="bi bi-flag-fill me-2"></i>How to Report Cybercrime in India</h3>
+              <ol class="ps-3 mb-3">
+                <li class="mb-2"><strong>If money was transferred:</strong> Dial <strong>1930</strong> immediately (within the golden hour) so banks can attempt to freeze the funds.</li>
+                <li class="mb-2"><strong>Call your bank's fraud desk</strong> to block compromised cards, UPI IDs, and net banking access.</li>
+                <li class="mb-2"><strong>File an official complaint online</strong> at <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener noreferrer">https://cybercrime.gov.in/</a> (select <em>Report Other Cybercrime</em> or <em>Financial Fraud</em>).</li>
+                <li class="mb-0"><strong>Keep the acknowledgement number</strong> for bank disputes and follow-up with your local Cyber Crime Police Station.</li>
+              </ol>
+              <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener noreferrer" class="btn btn-success btn-sm">
+                <i class="bi bi-shield-check me-1"></i>Open Official National Cybercrime Portal
+              </a>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/vendor/bootstrap.bundle.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    // Emergency help is intentionally accessible WITHOUT requiring login!
+    initAppLayout({ active: "emergency", title: "Digital Arrest Emergency Mode" });
+    CS.bindMessageScan("daForm", "daInput", "daBtn", "digital_arrest");
+  </script>
+</body>
+</html>

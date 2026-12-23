@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>APK Safety Inspector — CyberShield 360</title>
+  <link href="assets/vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/styles.css" rel="stylesheet">
+</head>
+<body>
+  <div class="cs-app" id="cs-shell">
+    <div class="cs-main">
+      <header class="cs-topbar" id="cs-topbar"></header>
+      <main class="cs-content">
+        <div id="alertBox"></div>
+
+        <div class="alert alert-warning py-2 px-3 small mb-4">
+          <i class="bi bi-info-circle-fill me-1"></i>
+          <strong>Important Limitation:</strong> Static permission analysis highlights risk indicators and suspicious combinations,
+          but <strong>cannot alone prove an APK is malware or completely safe</strong>. Legitimate apps can require sensitive permissions,
+          and malware can conceal dynamic payloads.
+        </div>
+
+        <div class="cs-card mb-4">
+          <form id="apkForm">
+            <div class="cs-dropzone mb-3">
+              <i class="bi bi-android2 display-5 text-success"></i>
+              <h2 class="h6 fw-semibold text-white mt-2 mb-1">Upload Android APK for Static Inspection</h2>
+              <p class="small cs-muted mb-3">Valid <span class="cs-mono">.apk</span> archive only • Max 25 MB • Analyzed safely without execution; deleted after hash &amp; report extraction</p>
+              <input type="file" class="form-control mx-auto" style="max-width:420px" id="apkFile" accept=".apk" required>
+            </div>
+            <button type="submit" class="btn btn-primary" id="scanApkBtn">
+              <i class="bi bi-cpu me-1"></i>Inspect APK File
+            </button>
+          </form>
+        </div>
+
+        <div id="resultArea"></div>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/vendor/bootstrap.bundle.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    initAppLayout({ active: "apk", title: "APK Safety Inspector" });
+
+    function renderApkReport(r) {
+      const color = CS.riskColor(r.risk_level);
+      const combosHtml = (r.suspicious_combos || []).length
+        ? r.suspicious_combos.map(c => `
+            <div class="p-2 rounded mb-2" style="background:rgba(239,68,68,0.1);border-left:3px solid ${CS.riskColor(c.severity)}">
+              <div class="d-flex justify-content-between small fw-semibold text-white">
+                <span>${CS.esc(c.title)}</span>
+                <span class="badge bg-danger bg-opacity-25 text-danger">+${c.points}</span>
+              </div>
+              <div class="small cs-muted">${CS.esc(c.description)}</div>
+            </div>`).join("")
+        : `<p class="small cs-muted mb-0">No high-risk permission combinations detected.</p>`;
+
+      const dangerousHtml = (r.dangerous_permissions || []).length
+        ? r.dangerous_permissions.map(d => `
+            <tr>
+              <td class="cs-mono text-white">${CS.esc(d.short_name)}</td>
+              <td><span class="badge bg-dark border border-secondary text-uppercase" style="color:${CS.riskColor(d.severity)}">${CS.esc(d.severity)}</span></td>
+              <td class="small cs-muted">${CS.esc(d.description)}</td>
+            </tr>`).join("")
+        : `<tr><td colspan="3" class="text-center cs-muted py-2">No flagged dangerous permissions found.</td></tr>`;
+
+      const allPermsHtml = (r.permissions || []).length
+        ? r.permissions.map(p => `<span class="badge bg-dark border border-secondary text-light cs-mono me-1 mb-1">${CS.esc(p.replace("android.permission.", ""))}</span>`).join("")
+        : `<span class="small cs-muted">No permissions extracted.</span>`;
+
+      const recsHtml = (r.recommendations || []).map(x => `<li class="mb-1">${CS.esc(x)}</li>`).join("");
+
+      document.getElementById("resultArea").innerHTML = `
+        <div class="cs-card mb-4">
+          <div class="row g-4">
+            <div class="col-md-4">
+              <div class="small cs-muted text-uppercase">Permission Risk Score</div>
+              <div class="display-5 fw-bold text-white">${r.risk_score}<span class="fs-5 cs-muted">/100</span></div>
+              <div class="mb-2">${CS.riskBadge(r.risk_level)}</div>
+              <div class="cs-meter mb-3"><div class="cs-meter-fill" style="width:${r.risk_score}%;background:${color}"></div></div>
+              <span class="badge bg-dark border border-secondary text-info mb-3">Analyzer: ${CS.esc(r.analyzer_used)}</span>
+              <div class="small">
+                <div class="mb-1"><span class="cs-muted">App Name:</span> <strong class="text-white">${CS.esc(r.app_name || "Unknown")}</strong></div>
+                <div class="mb-1"><span class="cs-muted">Package:</span> <span class="cs-mono text-info">${CS.esc(r.package_name || "Unknown")}</span></div>
+                <div class="mb-1"><span class="cs-muted">Version:</span> ${CS.esc(r.version_name || "—")} (${CS.esc(r.version_code || "—")})</div>
+                <div class="mb-1"><span class="cs-muted">SDK:</span> Min ${CS.esc(r.min_sdk || "—")} / Target ${CS.esc(r.target_sdk || "—")}</div>
+                <div class="mb-1"><span class="cs-muted">File Size:</span> ${CS.formatBytes(r.file_size)}</div>
+                <div class="mb-1 text-break"><span class="cs-muted">SHA-256:</span> <span class="cs-mono">${CS.esc(r.sha256_hash)}</span></div>
+                <div class="text-break"><span class="cs-muted">MD5:</span> <span class="cs-mono">${CS.esc(r.md5_hash)}</span></div>
+              </div>
+            </div>
+            <div class="col-md-8">
+              <h3 class="h6 fw-semibold text-white mb-2">Suspicious Permission Combinations</h3>
+              ${combosHtml}
+              <h3 class="h6 fw-semibold text-white mt-4 mb-2">Potentially Dangerous Permissions (${r.dangerous_permissions.length})</h3>
+              <div class="table-responsive mb-3">
+                <table class="table table-cs table-sm align-middle">
+                  <thead><tr><th>Permission</th><th>Severity</th><th>Risk Explanation</th></tr></thead>
+                  <tbody>${dangerousHtml}</tbody>
+                </table>
+              </div>
+              <h3 class="h6 fw-semibold text-white mb-2">All Requested Permissions (${r.permissions.length})</h3>
+              <div class="mb-3">${allPermsHtml}</div>
+              <h3 class="h6 fw-semibold text-white mb-1">Security Recommendations</h3>
+              <ul class="small cs-muted ps-3 mb-2">${recsHtml}</ul>
+              <div class="small text-warning mt-2"><i class="bi bi-exclamation-triangle me-1"></i>${CS.esc(r.limitations_note)}</div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    document.getElementById("apkForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      CS.clearAlert("alertBox");
+      const input = document.getElementById("apkFile");
+      if (!input.files.length) return CS.showAlert("alertBox", "Please select an .apk file.", "warning");
+      const file = input.files[0];
+      if (!file.name.toLowerCase().endsWith(".apk")) {
+        return CS.showAlert("alertBox", "Only .apk files are allowed.", "danger");
+      }
+
+      const fd = new FormData();
+      fd.append("file", file);
+      const btn = document.getElementById("scanApkBtn");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Analyzing APK...`;
+      try {
+        const res = await CS.request("/api/scans/apk", { method: "POST", body: fd });
+        renderApkReport(res);
+      } catch (err) {
+        CS.showAlert("alertBox", err.message, "danger");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="bi bi-cpu me-1"></i>Inspect APK File`;
+      }
+    });
+  </script>
+</body>
+</html>
