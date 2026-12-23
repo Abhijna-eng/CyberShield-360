@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phishing URL Scanner — CyberShield 360</title>
+  <link href="assets/vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/styles.css" rel="stylesheet">
+</head>
+<body>
+  <div class="cs-app" id="cs-shell">
+    <div class="cs-main">
+      <header class="cs-topbar" id="cs-topbar"></header>
+      <main class="cs-content">
+        <div id="alertBox"></div>
+
+        <div class="cs-card mb-4">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="badge bg-info bg-opacity-25 text-info"><i class="bi bi-shield-lock me-1"></i>Safe Static Analysis Only</span>
+            <span class="small cs-muted">Submitted URLs are never visited, fetched, or executed.</span>
+          </div>
+          <form id="urlForm" class="row g-2 align-items-end">
+            <div class="col-md-9">
+              <label class="form-label" for="urlInput">Suspicious URL</label>
+              <input type="text" class="form-control form-control-lg" id="urlInput" placeholder="https://example.com/verify-account" required>
+            </div>
+            <div class="col-md-3">
+              <button type="submit" class="btn btn-primary btn-lg w-100" id="scanBtn">
+                <i class="bi bi-radar me-1"></i>Scan URL
+              </button>
+            </div>
+          </form>
+          <div class="d-flex flex-wrap gap-2 mt-3">
+            <button type="button" class="btn btn-sm btn-outline-secondary sample-url" data-url="http://192.168.1.50/sbi-kyc-login/verify.apk">Sample: IP + APK</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary sample-url" data-url="http://sbi-verify-kyc-now.xyz/account/login?redirect=true">Sample: Spoofed Bank</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary sample-url" data-url="https://bit.ly/3fake-offer">Sample: Shortener</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary sample-url" data-url="https://cybercrime.gov.in/">Sample: Official Portal</button>
+          </div>
+        </div>
+
+        <div class="cs-card mb-4">
+          <form id="msgForm">
+            <label class="form-label" for="msgInput">Suspicious text message or email</label>
+            <textarea id="msgInput" class="form-control mb-2" rows="4" maxlength="15000" placeholder="Paste the message here" required></textarea>
+            <button type="submit" class="btn btn-primary" id="msgBtn">Check message</button>
+          </form>
+        </div>
+
+        <div id="resultArea"></div>
+
+        <div class="cs-card mt-4">
+          <h2 class="cs-card-title mb-3">Recent URL Scans</h2>
+          <div class="table-responsive">
+            <table class="table table-cs table-hover align-middle">
+              <thead><tr><th>URL</th><th>Score</th><th>Risk</th><th>Scanned</th></tr></thead>
+              <tbody id="recentBody"><tr><td colspan="4" class="text-center cs-muted py-3">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/vendor/bootstrap.bundle.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    initAppLayout({ active: "phishing", title: "Phishing URL Scanner" });
+
+    document.querySelectorAll(".sample-url").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById("urlInput").value = btn.dataset.url;
+      });
+    });
+
+    async function loadRecent() {
+      try {
+        const items = await CS.request("/api/scans/history?scan_type=phishing&limit=8");
+        const tbody = document.getElementById("recentBody");
+        tbody.innerHTML = items.length ? items.map(i => `
+          <tr>
+            <td class="cs-mono text-truncate" style="max-width:440px">${CS.esc(i.target_summary)}</td>
+            <td class="fw-semibold">${i.risk_score}/100</td>
+            <td>${CS.riskBadge(i.risk_level)}</td>
+            <td class="small cs-muted text-nowrap">${CS.formatDate(i.created_at)}</td>
+          </tr>`).join("") : `<tr><td colspan="4" class="text-center cs-muted py-3">No URL scans yet.</td></tr>`;
+      } catch {}
+    }
+
+    function renderResult(r) {
+      const color = CS.riskColor(r.risk_level);
+      const warns = (r.warnings || []).length
+        ? r.warnings.map(w => `
+            <div class="p-3 rounded mb-2" style="background:rgba(12,21,40,0.85);border-left:3px solid ${CS.riskColor(w.severity)}">
+              <div class="d-flex justify-content-between fw-semibold text-white small">
+                <span>${CS.esc(w.title)}</span>
+                <span class="badge bg-dark border border-secondary">+${w.points} pts</span>
+              </div>
+              <div class="small cs-muted mt-1">${CS.esc(w.detail)}</div>
+            </div>`).join("")
+        : `<div class="alert alert-success py-2 small mb-0"><i class="bi bi-check-circle me-1"></i>No phishing warning signs detected by static heuristics.</div>`;
+
+      const vtHtml = r.virustotal && r.virustotal.status === "found"
+        ? `<div class="alert alert-info py-2 small mt-3"><strong>VirusTotal:</strong> ${CS.esc(JSON.stringify(r.virustotal.stats))}</div>`
+        : "";
+
+      const recs = (r.recommendations || []).map(x => `<li class="mb-1">${CS.esc(x)}</li>`).join("");
+
+      document.getElementById("resultArea").innerHTML = `
+        <div class="cs-card">
+          <div class="row g-4">
+            <div class="col-md-4">
+              <div class="small cs-muted text-uppercase">Risk Score</div>
+              <div class="display-5 fw-bold text-white my-1">${r.risk_score}<span class="fs-5 cs-muted">/100</span></div>
+              <div class="mb-2">${CS.riskBadge(r.risk_level)}</div>
+              <div class="cs-meter mb-3"><div class="cs-meter-fill" style="width:${r.risk_score}%;background:${color}"></div></div>
+              <div class="small">
+                <div class="mb-1"><span class="cs-muted">Domain:</span> <span class="cs-mono text-white">${CS.esc(r.domain || "Invalid")}</span></div>
+                <div class="mb-1"><span class="cs-muted">HTTPS:</span> ${r.uses_https ? '<span class="text-success fw-semibold">Yes (Encrypted)</span>' : '<span class="text-danger fw-semibold">No (Unencrypted HTTP)</span>'}</div>
+              </div>
+              ${vtHtml}
+            </div>
+            <div class="col-md-8">
+              <h2 class="cs-card-title mb-2">Detected Warning Signs</h2>
+              ${warns}
+              <h3 class="h6 fw-semibold text-white mt-3 mb-1">Safety Recommendations</h3>
+              <ul class="small cs-muted ps-3 mb-0">${recs}</ul>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    document.getElementById("urlForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      CS.clearAlert("alertBox");
+      const url = document.getElementById("urlInput").value.trim();
+      if (url.length < 3) return CS.showAlert("alertBox", "Enter a valid URL.", "warning");
+
+      const btn = document.getElementById("scanBtn");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Scanning...`;
+      try {
+        const res = await CS.request("/api/scans/url", { method: "POST", body: { url } });
+        renderResult(res);
+        loadRecent();
+      } catch (err) {
+        CS.showAlert("alertBox", err.message, "danger");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="bi bi-radar me-1"></i>Scan URL`;
+      }
+    });
+
+    CS.bindMessageScan("msgForm", "msgInput", "msgBtn", "message");
+    loadRecent();
+  </script>
+</body>
+</html>

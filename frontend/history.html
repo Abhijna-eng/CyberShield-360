@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scan History — CyberShield 360</title>
+  <link href="assets/vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/styles.css" rel="stylesheet">
+</head>
+<body>
+  <div class="cs-app" id="cs-shell">
+    <div class="cs-main">
+      <header class="cs-topbar" id="cs-topbar"></header>
+      <main class="cs-content">
+        <div id="alertBox"></div>
+        <div class="d-flex justify-content-between gap-2 mb-3">
+          <select id="filter" class="form-select w-auto" aria-label="Scan type">
+            <option value="all">All types</option><option value="phishing">Phishing links</option><option value="message">Messages</option>
+            <option value="digital_arrest">Digital arrest</option><option value="screenshot">Screenshots</option><option value="apk">APKs</option>
+          </select>
+          <button class="btn btn-outline-danger" id="clearBtn">Clear history</button>
+        </div>
+        <div id="confirmBox" class="alert alert-danger d-none">Delete all scan history and reports? Quiz results and evidence are kept.
+          <button class="btn btn-sm btn-danger ms-2" id="yesBtn">Delete</button> <button class="btn btn-sm btn-secondary" id="noBtn">Cancel</button></div>
+        <div id="resultArea"></div>
+        <div class="cs-card table-responsive"><table class="table table-cs align-middle">
+          <thead><tr><th>Type</th><th>Target</th><th>Date</th><th>Result</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+      </main>
+    </div>
+  </div>
+  <script src="assets/vendor/bootstrap.bundle.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    initAppLayout({ active: "history", title: "Scan History" });
+    const $ = (id) => document.getElementById(id);
+    async function load() {
+      try {
+        const items = await CS.request(`/api/scans/history?limit=100&scan_type=${$("filter").value}`);
+        $("rows").innerHTML = items.length ? items.map((s) => `<tr><td class="text-nowrap">${CS.esc(s.scan_type.replace("_", " "))}</td>
+          <td class="text-truncate" style="max-width:320px">${CS.esc(s.target_summary)}</td><td class="text-nowrap small">${CS.formatDate(s.created_at)}</td>
+          <td class="text-nowrap">${s.risk_score}/100 ${CS.riskBadge(s.risk_level)}</td>
+          <td><button class="btn btn-sm btn-outline-info" data-id="${s.id}">View report</button></td></tr>`).join("")
+          : `<tr><td colspan="5" class="text-center cs-muted py-4">No scans saved. Run a scan and it will appear here.</td></tr>`;
+      } catch (err) { CS.showAlert("alertBox", err.message); }
+    }
+    $("rows").addEventListener("click", async (e) => {
+      const id = e.target.dataset.id;
+      if (!id) return;
+      try { $("resultArea").innerHTML = CS.reportHtml(await CS.request(`/api/scans/history/${id}`)); window.scrollTo(0, 0); }
+      catch (err) { CS.showAlert("alertBox", err.message); }
+    });
+    $("filter").addEventListener("change", load);
+    $("clearBtn").addEventListener("click", () => $("confirmBox").classList.remove("d-none"));
+    $("noBtn").addEventListener("click", () => $("confirmBox").classList.add("d-none"));
+    $("yesBtn").addEventListener("click", async () => {
+      try {
+        const r = await CS.request("/api/scans/history", { method: "DELETE" });
+        $("confirmBox").classList.add("d-none"); $("resultArea").innerHTML = "";
+        CS.showAlert("alertBox", `Deleted ${r.deleted} history entries.`, "success"); load();
+      } catch (err) { CS.showAlert("alertBox", err.message); }
+    });
+    load();
+  </script>
+</body>
+</html>

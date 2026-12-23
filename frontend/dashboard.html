@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Risk Dashboard — CyberShield 360</title>
+  <link href="assets/vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/styles.css" rel="stylesheet">
+</head>
+<body>
+  <div class="cs-app" id="cs-shell">
+    <div class="cs-main">
+      <header class="cs-topbar" id="cs-topbar"></header>
+      <main class="cs-content">
+        <div id="alertBox"></div>
+
+        <!-- Personal Safety Score Banner -->
+        <div class="cs-card mb-4">
+          <div class="row align-items-center g-3">
+            <div class="col-md-8">
+              <div class="small text-info fw-semibold text-uppercase mb-1">Personal Cyber Safety Score</div>
+              <div class="d-flex align-items-baseline gap-3">
+                <div class="display-5 fw-bold text-white" id="safetyScore">—</div>
+                <span class="cs-muted" id="safetyNote">Calculated live from your scan activity, risk exposure &amp; quiz mastery.</span>
+              </div>
+              <div class="cs-meter mt-2">
+                <div class="cs-meter-fill" id="safetyMeter" style="width:0%;background:#38bdf8"></div>
+              </div>
+            </div>
+            <div class="col-md-4 d-flex flex-wrap gap-2 justify-content-md-end">
+              <a href="scam-detective.html" class="btn btn-primary btn-sm"><i class="bi bi-chat-square-text me-1"></i>Scan Message</a>
+              <a href="phishing-scanner.html" class="btn btn-outline-info btn-sm"><i class="bi bi-link-45deg me-1"></i>Scan URL</a>
+              <a href="apk-inspector.html" class="btn btn-outline-light btn-sm"><i class="bi bi-android2 me-1"></i>Scan APK</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="row g-3 mb-4">
+          <div class="col-sm-6 col-xl-2">
+            <div class="cs-stat-card">
+              <div>
+                <div class="cs-stat-label">Total Scans</div>
+                <div class="cs-stat-value" id="statTotal">0</div>
+              </div>
+              <div class="cs-stat-icon" style="background:rgba(59,130,246,0.18);color:#60a5fa"><i class="bi bi-activity"></i></div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-xl-2">
+            <div class="cs-stat-card">
+              <div>
+                <div class="cs-stat-label">Safe (low risk)</div>
+                <div class="cs-stat-value" id="statPhishing">0</div>
+              </div>
+              <div class="cs-stat-icon" style="background:rgba(16,185,129,0.18);color:#34d399"><i class="bi bi-shield-check"></i></div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-xl-2">
+            <div class="cs-stat-card">
+              <div>
+                <div class="cs-stat-label">Suspicious (medium)</div>
+                <div class="cs-stat-value" id="statScams">0</div>
+              </div>
+              <div class="cs-stat-icon" style="background:rgba(245,158,11,0.18);color:#fbbf24"><i class="bi bi-exclamation-triangle"></i></div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-xl-2">
+            <div class="cs-stat-card">
+              <div>
+                <div class="cs-stat-label">High-risk threats</div>
+                <div class="cs-stat-value text-danger" id="statApks">0</div>
+              </div>
+              <div class="cs-stat-icon" style="background:rgba(239,68,68,0.18);color:#f87171"><i class="bi bi-shield-x"></i></div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-xl-2">
+            <div class="cs-stat-card">
+              <div>
+                <div class="cs-stat-label">Quizzes taken</div>
+                <div class="cs-stat-value" id="statHigh">0</div>
+              </div>
+              <div class="cs-stat-icon" style="background:rgba(56,189,248,0.18);color:#38bdf8"><i class="bi bi-mortarboard"></i></div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-xl-2">
+            <div class="cs-stat-card">
+              <div>
+                <div class="cs-stat-label">Saved Incidents</div>
+                <div class="cs-stat-value" id="statIncidents">0</div>
+              </div>
+              <div class="cs-stat-icon" style="background:rgba(168,85,247,0.18);color:#c084fc"><i class="bi bi-safe2"></i></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mb-4" aria-label="All features">
+          <a class="btn btn-outline-info btn-sm" href="digital-arrest.html">Digital arrest check</a><a class="btn btn-outline-info btn-sm" href="assistant.html">AI assistant</a>
+          <a class="btn btn-outline-info btn-sm" href="awareness.html">Quiz</a><a class="btn btn-outline-info btn-sm" href="history.html">Scan history</a>
+          <a class="btn btn-outline-info btn-sm" href="evidence-locker.html">Evidence locker</a><a class="btn btn-outline-info btn-sm" href="safety.html">Safety guidelines</a>
+        </div>
+        <div class="cs-card mb-4"><h2 class="cs-card-title mb-2">Threat categories in messages</h2><div id="threats" class="d-flex flex-wrap gap-2"></div></div>
+
+        <!-- Charts Row -->
+        <div class="row g-4 mb-4">
+          <div class="col-lg-6">
+            <div class="cs-card h-100">
+              <div class="cs-card-header">
+                <h2 class="cs-card-title">Scans by Module</h2>
+                <span class="small cs-muted">Live DB data</span>
+              </div>
+              <div style="height:240px;position:relative">
+                <canvas id="typeChart"></canvas>
+                <div id="typeEmpty" class="cs-muted small text-center position-absolute top-50 start-50 translate-middle d-none">
+                  Run your first scan to populate this chart.
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="cs-card h-100">
+              <div class="cs-card-header">
+                <h2 class="cs-card-title">Risk Distribution</h2>
+                <span class="small cs-muted" id="quizBadge">Quiz best: 0%</span>
+              </div>
+              <div style="height:240px;position:relative">
+                <canvas id="riskChart"></canvas>
+                <div id="riskEmpty" class="cs-muted small text-center position-absolute top-50 start-50 translate-middle d-none">
+                  No risk findings recorded yet.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Scan History -->
+        <div class="cs-card">
+          <div class="cs-card-header">
+            <h2 class="cs-card-title">Recent Scan History</h2>
+            <select id="historyFilter" class="form-select form-select-sm" style="width:auto">
+              <option value="all">All Types</option>
+              <option value="message">Messages</option>
+              <option value="screenshot">Screenshots</option>
+              <option value="phishing">Phishing URLs</option>
+              <option value="apk">APKs</option>
+              <option value="digital_arrest">Digital arrest</option>
+            </select>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-cs table-hover align-middle">
+              <thead>
+                <tr>
+                  <th>Type</th>
+                  <th>Target</th>
+                  <th>Score</th>
+                  <th>Risk</th>
+                  <th>Engine</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody id="historyBody">
+                <tr><td colspan="6" class="text-center cs-muted py-4">Loading scan history...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/vendor/bootstrap.bundle.min.js"></script>
+  <script src="assets/vendor/chart.umd.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    initAppLayout({ active: "dashboard", title: "Dashboard" });
+
+    let typeChartInstance = null;
+    let riskChartInstance = null;
+
+    function renderHistoryRows(items) {
+      const tbody = document.getElementById("historyBody");
+      if (!items.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center cs-muted py-4">
+          <i class="bi bi-inbox fs-4 d-block mb-1"></i>No scans yet. Start with Scam Detective, Phishing Scanner, or APK Inspector.
+        </td></tr>`;
+        return;
+      }
+      const icons = {
+        message: "bi-chat-square-text text-info",
+        screenshot: "bi-image text-warning",
+        phishing: "bi-link-45deg text-primary",
+        apk: "bi-android2 text-success",
+      };
+      tbody.innerHTML = items.map(s => `
+        <tr>
+          <td class="text-capitalize text-nowrap"><i class="bi ${icons[s.scan_type] || "bi-shield"} me-2"></i>${CS.esc(s.scan_type)}</td>
+          <td class="text-truncate" style="max-width:340px" title="${CS.esc(s.target_summary)}">${CS.esc(s.target_summary)}</td>
+          <td class="fw-semibold">${s.risk_score}/100</td>
+          <td>${CS.riskBadge(s.risk_level)}</td>
+          <td><span class="badge bg-dark border border-secondary text-secondary">${CS.esc(s.analysis_source)}</span></td>
+          <td class="small cs-muted text-nowrap">${CS.formatDate(s.created_at)}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadDashboard() {
+      try {
+        const stats = await CS.request("/api/dashboard/stats");
+        document.getElementById("statTotal").textContent = stats.total_scans;
+        document.getElementById("statPhishing").textContent = stats.low_risk_findings;
+        document.getElementById("statScams").textContent = stats.medium_risk_findings;
+        document.getElementById("statApks").textContent = stats.high_risk_findings;
+        document.getElementById("statHigh").textContent = stats.quizzes_completed;
+        document.getElementById("statIncidents").textContent = stats.incidents_saved;
+        document.getElementById("quizBadge").textContent = `Quizzes: ${stats.quizzes_completed} • Best: ${stats.best_quiz_score}%`;
+
+        const score = stats.safety_score;
+        const scoreEl = document.getElementById("safetyScore");
+        const meter = document.getElementById("safetyMeter");
+        scoreEl.textContent = `${score}/100`;
+        const color = score >= 75 ? "#10b981" : (score >= 50 ? "#f59e0b" : "#ef4444");
+        meter.style.width = `${score}%`;
+        meter.style.background = color;
+        document.getElementById("safetyNote").textContent =
+          score >= 80 ? "Strong personal cyber posture. Keep practicing safe habits!" :
+          score >= 55 ? "Moderate posture. Review high-risk findings and complete the awareness quiz." :
+          "Elevated risk exposure detected. Review flagged items and follow safety steps.";
+
+        renderHistoryRows(stats.recent_scans);
+        document.getElementById("threats").innerHTML = Object.entries(stats.threat_categories).map(([k, n]) =>
+          `<span class="badge bg-dark border border-secondary">${CS.esc(k.replace(/_/g, " "))}: ${Number(n)}</span>`).join("") || `<span class="cs-muted small">None detected yet.</span>`;
+
+        // Charts (real DB data only)
+        if (stats.total_scans === 0) {
+          document.getElementById("typeEmpty").classList.remove("d-none");
+          document.getElementById("riskEmpty").classList.remove("d-none");
+        } else {
+          document.getElementById("typeEmpty").classList.add("d-none");
+          document.getElementById("riskEmpty").classList.add("d-none");
+        }
+
+        const typeCtx = document.getElementById("typeChart").getContext("2d");
+        if (typeChartInstance) typeChartInstance.destroy();
+        typeChartInstance = new Chart(typeCtx, {
+          type: "bar",
+          data: {
+            labels: Object.keys(stats.scan_breakdown),
+            datasets: [{
+              label: "Scans",
+              data: Object.values(stats.scan_breakdown),
+              backgroundColor: ["#38bdf8", "#f59e0b", "#10b981"],
+              borderRadius: 6,
+            }],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { beginAtZero: true, ticks: { stepSize: 1, color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.1)" } },
+              x: { ticks: { color: "#cbd5e1" }, grid: { display: false } },
+            },
+          },
+        });
+
+        const riskCtx = document.getElementById("riskChart").getContext("2d");
+        if (riskChartInstance) riskChartInstance.destroy();
+        riskChartInstance = new Chart(riskCtx, {
+          type: "doughnut",
+          data: {
+            labels: ["High", "Medium", "Low"],
+            datasets: [{
+              data: [
+                stats.risk_breakdown.High || 0,
+                stats.risk_breakdown.Medium || 0,
+                stats.risk_breakdown.Low || 0,
+              ],
+              backgroundColor: ["#ef4444", "#f59e0b", "#10b981"],
+              borderColor: "#111c33",
+              borderWidth: 3,
+            }],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "65%",
+            plugins: { legend: { position: "bottom", labels: { color: "#cbd5e1" } } },
+          },
+        });
+      } catch (err) {
+        CS.showAlert("alertBox", `Could not load dashboard: ${err.message}`, "danger");
+      }
+    }
+
+    document.getElementById("historyFilter").addEventListener("change", async (e) => {
+      try {
+        const items = await CS.request(`/api/scans/history?scan_type=${encodeURIComponent(e.target.value)}&limit=25`);
+        renderHistoryRows(items);
+      } catch (err) {
+        CS.showAlert("alertBox", err.message, "danger");
+      }
+    });
+
+    loadDashboard();
+  </script>
+</body>
+</html>

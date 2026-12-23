@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Scam Detective — CyberShield 360</title>
+  <link href="assets/vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/styles.css" rel="stylesheet">
+</head>
+<body>
+  <div class="cs-app" id="cs-shell">
+    <div class="cs-main">
+      <header class="cs-topbar" id="cs-topbar"></header>
+      <main class="cs-content">
+        <div id="alertBox"></div>
+
+        <div class="row g-4">
+          <div class="col-lg-6">
+            <div class="cs-card h-100">
+              <ul class="nav nav-pills mb-3 gap-2" role="tablist">
+                <li class="nav-item">
+                  <button class="nav-link active btn-sm" data-bs-toggle="pill" data-bs-target="#tabText" type="button">
+                    <i class="bi bi-chat-left-text me-1"></i>Paste Message
+                  </button>
+                </li>
+                <li class="nav-item">
+                  <button class="nav-link btn-sm" data-bs-toggle="pill" data-bs-target="#tabImage" type="button">
+                    <i class="bi bi-image me-1"></i>Upload Screenshot (OCR)
+                  </button>
+                </li>
+              </ul>
+
+              <div class="tab-content">
+                <div class="tab-pane fade show active" id="tabText">
+                  <form id="textForm">
+                    <label class="form-label" for="scamText">Suspicious SMS, WhatsApp Message, or Email</label>
+                    <textarea id="scamText" class="form-control mb-3" rows="7" placeholder="Paste the suspicious message here..."></textarea>
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                      <button type="button" class="btn btn-sm btn-outline-secondary sample-btn" data-sample="URGENT: This is CBI Officer Verma. Your Aadhaar is linked to a FedEx parcel with illegal items and money laundering. You are under DIGITAL ARREST. Stay on video call and transfer Rs 50,000 for verification immediately. Do not tell anyone.">Sample: Digital Arrest</button>
+                      <button type="button" class="btn btn-sm btn-outline-secondary sample-btn" data-sample="Dear customer, your SBI bank account KYC expired today! Share your OTP immediately or click http://bit.ly/sbi-kyc-fix to avoid account suspension.">Sample: Bank KYC</button>
+                      <button type="button" class="btn btn-sm btn-outline-secondary sample-btn" data-sample="Hi, meeting rescheduled to 4 PM tomorrow in Room 302. Please bring the project report.">Sample: Benign</button>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100" id="analyzeTextBtn">
+                      <i class="bi bi-search me-1"></i>Analyze Message
+                    </button>
+                  </form>
+                </div>
+
+                <div class="tab-pane fade" id="tabImage">
+                  <form id="imageForm">
+                    <div class="cs-dropzone mb-3">
+                      <i class="bi bi-cloud-arrow-up fs-1 text-info"></i>
+                      <p class="mb-2 mt-1 fw-semibold text-white">Upload Message Screenshot</p>
+                      <p class="small cs-muted mb-2">PNG, JPG, JPEG, WEBP, BMP • Max 8 MB</p>
+                      <input type="file" id="screenshotFile" class="form-control form-control-sm" accept=".png,.jpg,.jpeg,.webp,.bmp" required>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label" for="manualText">Optional Fallback Text (if OCR engine is unavailable)</label>
+                      <textarea id="manualText" class="form-control" rows="3" placeholder="Optionally paste visible text from the screenshot..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100" id="analyzeImgBtn">
+                      <i class="bi bi-eyeglasses me-1"></i>Extract Text &amp; Analyze
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-6">
+            <div class="cs-card h-100" id="resultCard">
+              <div class="text-center cs-muted py-5">
+                <i class="bi bi-shield-check display-4 opacity-50"></i>
+                <p class="mt-3 mb-1 fw-semibold text-light">Ready to Analyze</p>
+                <p class="small mb-0">Submit a suspicious message or screenshot to see risk classification, detected indicators, and safety recommendations.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/vendor/bootstrap.bundle.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    initAppLayout({ active: "scam", title: "AI Scam Detective" });
+
+    document.querySelectorAll(".sample-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById("scamText").value = btn.dataset.sample;
+      });
+    });
+
+    function renderResult(data) {
+      const color = CS.riskColor(data.risk_level);
+      const indicatorsHtml = (data.indicators || []).length
+        ? data.indicators.map(ind => `
+            <div class="p-2 rounded mb-2" style="background:rgba(12,21,40,0.85);border-left:3px solid ${CS.riskColor(ind.severity)}">
+              <div class="d-flex justify-content-between small fw-semibold text-white">
+                <span>${CS.esc(ind.label || ind.category)}</span>
+                <span class="text-uppercase" style="font-size:0.7rem;color:${CS.riskColor(ind.severity)}">${CS.esc(ind.severity || "medium")}</span>
+              </div>
+              <div class="small cs-muted">Matched: <span class="text-light">${CS.esc(ind.evidence)}</span></div>
+            </div>`).join("")
+        : `<p class="small cs-muted mb-0">No specific scam indicators flagged.</p>`;
+
+      const reasonsHtml = (data.reasons || []).map(r => `<li class="mb-1">${CS.esc(r)}</li>`).join("");
+      const recsHtml = (data.recommendations || []).map(r => `<li class="mb-1">${CS.esc(r)}</li>`).join("");
+      const ocrBanner = data.ocr_status && data.ocr_status !== "ok"
+        ? `<div class="alert alert-warning py-2 px-3 small mt-2 mb-2"><i class="bi bi-info-circle me-1"></i>OCR note: ${CS.esc(data.ocr_status)}</div>`
+        : "";
+
+      document.getElementById("resultCard").innerHTML = `
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <div>
+            <div class="small cs-muted text-uppercase">Risk Assessment</div>
+            <div class="h4 fw-bold text-white mb-0">${data.risk_score}/100 &nbsp;${CS.riskBadge(data.risk_level)}</div>
+          </div>
+          <span class="badge bg-dark border border-secondary text-info">${CS.esc(data.analysis_source)}</span>
+        </div>
+        <div class="cs-meter mb-3"><div class="cs-meter-fill" style="width:${data.risk_score}%;background:${color}"></div></div>
+        <p class="small text-light mb-2">${CS.esc(data.summary)}</p>
+        ${ocrBanner}
+        <h3 class="h6 fw-semibold text-white mt-3 mb-2">Detected Indicators</h3>
+        ${indicatorsHtml}
+        <h3 class="h6 fw-semibold text-white mt-3 mb-1">Why This Was Flagged</h3>
+        <ul class="small cs-muted ps-3 mb-3">${reasonsHtml}</ul>
+        <h3 class="h6 fw-semibold text-white mb-1">Recommended Safety Actions</h3>
+        <ul class="small text-success-emphasis ps-3 mb-3">${recsHtml}</ul>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="evidence-locker.html" class="btn btn-sm btn-outline-warning"><i class="bi bi-safe2 me-1"></i>Save to Evidence Locker</a>
+          ${data.risk_level === "High" ? `<a href="digital-arrest.html" class="btn btn-sm btn-danger"><i class="bi bi-telephone-fill me-1"></i>Emergency Guide (1930)</a>` : ""}
+        </div>
+      `;
+    }
+
+    document.getElementById("textForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      CS.clearAlert("alertBox");
+      const message = document.getElementById("scamText").value.trim();
+      if (message.length < 3) return CS.showAlert("alertBox", "Please enter a message to analyze.", "warning");
+
+      const btn = document.getElementById("analyzeTextBtn");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Analyzing...`;
+      try {
+        const res = await CS.request("/api/scans/message", { method: "POST", body: { message } });
+        renderResult(res);
+      } catch (err) {
+        CS.showAlert("alertBox", err.message, "danger");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="bi bi-search me-1"></i>Analyze Message`;
+      }
+    });
+
+    document.getElementById("imageForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      CS.clearAlert("alertBox");
+      const fileInput = document.getElementById("screenshotFile");
+      if (!fileInput.files.length) return CS.showAlert("alertBox", "Please select a screenshot image.", "warning");
+
+      const fd = new FormData();
+      fd.append("file", fileInput.files[0]);
+      const manual = document.getElementById("manualText").value.trim();
+      if (manual) fd.append("manual_text", manual);
+
+      const btn = document.getElementById("analyzeImgBtn");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Running OCR &amp; analysis...`;
+      try {
+        const res = await CS.request("/api/scans/screenshot", { method: "POST", body: fd });
+        renderResult(res);
+      } catch (err) {
+        CS.showAlert("alertBox", err.message, "danger");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="bi bi-eyeglasses me-1"></i>Extract Text &amp; Analyze`;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Evidence Locker — CyberShield 360</title>
+  <link href="assets/vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/styles.css" rel="stylesheet">
+</head>
+<body>
+  <div class="cs-app" id="cs-shell">
+    <div class="cs-main">
+      <header class="cs-topbar" id="cs-topbar"></header>
+      <main class="cs-content">
+        <div id="alertBox"></div>
+
+        <div class="row g-4">
+          <div class="col-lg-5">
+            <div class="cs-card">
+              <h2 class="cs-card-title mb-3"><i class="bi bi-plus-circle text-info me-2"></i>Log New Incident</h2>
+              <form id="incidentForm">
+                <div class="mb-3">
+                  <label class="form-label" for="title">Incident Title</label>
+                  <input type="text" class="form-control" id="title" placeholder="e.g., Fake CBI Video Call Attempt" required minlength="3">
+                </div>
+                <div class="row g-2 mb-3">
+                  <div class="col-6">
+                    <label class="form-label" for="incType">Type</label>
+                    <select class="form-select" id="incType">
+                      <option value="digital_arrest">Digital Arrest</option>
+                      <option value="phishing">Phishing URL</option>
+                      <option value="scam_message">Scam Message</option>
+                      <option value="upi_fraud">UPI / Bank Fraud</option>
+                      <option value="malicious_apk">Malicious APK</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label" for="severity">Severity</label>
+                    <select class="form-select" id="severity">
+                      <option value="High">High</option>
+                      <option value="Medium" selected>Medium</option>
+                      <option value="Low">Low</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label" for="description">Description</label>
+                  <textarea class="form-control" id="description" rows="3" placeholder="What happened, caller ID, timeline, amount..." required minlength="5"></textarea>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label" for="suspUrl">Suspicious URL (optional)</label>
+                  <input type="text" class="form-control" id="suspUrl" placeholder="http://...">
+                </div>
+                <div class="mb-3">
+                  <label class="form-label" for="suspMsg">Suspicious Message Text (optional)</label>
+                  <textarea class="form-control" id="suspMsg" rows="2" placeholder="Exact SMS / WhatsApp text"></textarea>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label" for="evidenceFile">Attach Evidence File (optional, max 10 MB)</label>
+                  <input type="file" class="form-control form-control-sm" id="evidenceFile" accept=".png,.jpg,.jpeg,.webp,.pdf,.txt,.csv,.json,.eml">
+                </div>
+                <button type="submit" class="btn btn-primary w-100" id="saveBtn">
+                  <i class="bi bi-lock-fill me-1"></i>Save to Locker
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <div class="col-lg-7">
+            <div class="cs-card">
+              <div class="cs-card-header">
+                <h2 class="cs-card-title"><i class="bi bi-safe2 text-warning me-2"></i>Your Saved Incidents</h2>
+                <span class="small cs-muted" id="incCount">0 records</span>
+              </div>
+              <div id="incidentList">
+                <p class="text-center cs-muted py-4">Loading incidents...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="assets/vendor/bootstrap.bundle.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    initAppLayout({ active: "evidence", title: "Incident Evidence Locker" });
+
+    async function loadIncidents() {
+      const container = document.getElementById("incidentList");
+      try {
+        const items = await CS.request("/api/incidents");
+        document.getElementById("incCount").textContent = `${items.length} record${items.length === 1 ? "" : "s"}`;
+        if (!items.length) {
+          container.innerHTML = `<div class="text-center cs-muted py-5">
+            <i class="bi bi-folder2-open fs-2 d-block mb-2"></i>No incidents saved yet. Without login, records here are visible to anyone using this installation.
+          </div>`;
+          return;
+        }
+        container.innerHTML = items.map(i => `
+          <div class="p-3 rounded mb-3" style="background:rgba(12,21,40,0.85);border:1px solid var(--cs-border)">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+              <div>
+                <div class="fw-semibold text-white">${CS.esc(i.title)}</div>
+                <div class="small cs-muted">${CS.esc(i.incident_type.replace(/_/g, " "))} • ${CS.formatDate(i.created_at)}</div>
+              </div>
+              ${CS.riskBadge(i.severity)}
+            </div>
+            <p class="small text-light mb-2">${CS.esc(i.description)}</p>
+            ${i.suspicious_url ? `<div class="small mb-1"><span class="cs-muted">URL:</span> <span class="cs-mono text-info text-break">${CS.esc(i.suspicious_url)}</span></div>` : ""}
+            ${i.suspicious_message ? `<div class="small mb-2 p-2 rounded" style="background:#070d1a"><span class="cs-muted">Message:</span> ${CS.esc(i.suspicious_message)}</div>` : ""}
+            ${i.has_attachment ? `
+              <div class="small cs-muted mb-2 text-break">
+                <i class="bi bi-paperclip me-1"></i>${CS.esc(i.evidence_original_name)}
+                <div class="cs-mono opacity-75" style="font-size:0.72rem">SHA-256: ${CS.esc(i.evidence_sha256 || "—")}</div>
+              </div>` : ""}
+            <div class="d-flex gap-2 mt-2">
+              ${i.has_attachment ? `<button class="btn btn-sm btn-outline-info dl-btn" data-id="${i.id}" data-name="${CS.esc(i.evidence_original_name)}"><i class="bi bi-download me-1"></i>Download</button>` : ""}
+              <button class="btn btn-sm btn-outline-danger del-btn" data-id="${i.id}"><i class="bi bi-trash me-1"></i>Delete</button>
+            </div>
+          </div>
+        `).join("");
+
+        container.querySelectorAll(".dl-btn").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            try {
+              await CS.downloadWithAuth(`/api/incidents/${btn.dataset.id}/evidence`, btn.dataset.name);
+            } catch (err) {
+              CS.showAlert("alertBox", err.message, "danger");
+            }
+          });
+        });
+
+        container.querySelectorAll(".del-btn").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            if (!confirm("Delete this incident record permanently?")) return;
+            try {
+              await CS.request(`/api/incidents/${btn.dataset.id}`, { method: "DELETE" });
+              CS.showAlert("alertBox", "Incident deleted.", "success");
+              loadIncidents();
+            } catch (err) {
+              CS.showAlert("alertBox", err.message, "danger");
+            }
+          });
+        });
+      } catch (err) {
+        CS.showAlert("alertBox", err.message, "danger");
+      }
+    }
+
+    document.getElementById("incidentForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      CS.clearAlert("alertBox");
+      const fd = new FormData();
+      fd.append("title", document.getElementById("title").value.trim());
+      fd.append("incident_type", document.getElementById("incType").value);
+      fd.append("severity", document.getElementById("severity").value);
+      fd.append("description", document.getElementById("description").value.trim());
+      const url = document.getElementById("suspUrl").value.trim();
+      const msg = document.getElementById("suspMsg").value.trim();
+      if (url) fd.append("suspicious_url", url);
+      if (msg) fd.append("suspicious_message", msg);
+      const fileInput = document.getElementById("evidenceFile");
+      if (fileInput.files.length) fd.append("file", fileInput.files[0]);
+
+      const btn = document.getElementById("saveBtn");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Saving...`;
+      try {
+        await CS.request("/api/incidents", { method: "POST", body: fd });
+        e.target.reset();
+        CS.showAlert("alertBox", "Incident saved to the Evidence Locker.", "success");
+        loadIncidents();
+      } catch (err) {
+        CS.showAlert("alertBox", err.message, "danger");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="bi bi-lock-fill me-1"></i>Save to Locker`;
+      }
+    });
+
+    loadIncidents();
+  </script>
+</body>
+</html>

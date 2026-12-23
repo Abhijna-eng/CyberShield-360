@@ -1,0 +1,31 @@
+# Environments & secrets
+.env
+backend/.env
+*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+
+# Local SQLite fallback & uploaded user files
+*.db
+*.sqlite3
+backend/uploads/
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
+*.log
+
+
+.venv/
+venv/
+.env
+backend/.env
+__pycache__/
+*.pyc

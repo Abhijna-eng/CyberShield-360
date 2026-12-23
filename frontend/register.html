@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <!-- Login is disabled for now. Delete this line to re-enable this page. -->
+  <script>location.replace("dashboard.html");</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account — CyberShield 360</title>
+  <link href="assets/vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/styles.css" rel="stylesheet">
+</head>
+<body>
+  <div class="cs-auth-wrap">
+    <div class="cs-auth-card">
+      <div class="text-center mb-4">
+        <a href="index.html" class="d-inline-flex align-items-center gap-2 text-white fw-bold fs-4 mb-2">
+          <img src="assets/logo.svg" width="38" height="38" alt="CyberShield 360">
+          <span>CyberShield <span style="color:var(--cs-cyan)">360</span></span>
+        </a>
+        <p class="cs-muted small mb-0">Create your secure account to track scans &amp; protect evidence</p>
+      </div>
+
+      <div id="alertBox"></div>
+
+      <form id="registerForm" novalidate>
+        <div class="mb-3">
+          <label class="form-label" for="fullName">Full Name</label>
+          <input type="text" class="form-control" id="fullName" placeholder="Aarav Sharma" required minlength="2">
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="email">Email Address</label>
+          <input type="email" class="form-control" id="email" placeholder="you@example.com" required autocomplete="email">
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="password">Password</label>
+          <input type="password" class="form-control" id="password" placeholder="Minimum 8 characters" required minlength="8" autocomplete="new-password">
+        </div>
+        <div class="mb-4">
+          <label class="form-label" for="confirmPassword">Confirm Password</label>
+          <input type="password" class="form-control" id="confirmPassword" placeholder="Re-enter password" required autocomplete="new-password">
+        </div>
+        <button type="submit" class="btn btn-primary w-100 py-2" id="submitBtn">
+          <i class="bi bi-person-plus me-1"></i> Create Account
+        </button>
+      </form>
+
+      <div class="text-center mt-4 small cs-muted">
+        Already have an account? <a href="login.html" class="fw-semibold">Sign In</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/vendor/bootstrap.bundle.min.js"></script>
+  <script src="js/api.js"></script>
+  <script>
+    if (CS.getToken()) window.location.href = "dashboard.html";
+
+    document.getElementById("registerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      CS.clearAlert("alertBox");
+      const full_name = document.getElementById("fullName").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const confirm = document.getElementById("confirmPassword").value;
+
+      if (full_name.length < 2) return CS.showAlert("alertBox", "Please enter your full name.", "warning");
+      if (!email) return CS.showAlert("alertBox", "Please enter a valid email address.", "warning");
+      if (password.length < 8) return CS.showAlert("alertBox", "Password must be at least 8 characters.", "warning");
+      if (password !== confirm) return CS.showAlert("alertBox", "Passwords do not match.", "warning");
+
+      const btn = document.getElementById("submitBtn");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Creating account...`;
+      try {
+        const res = await CS.request("/api/auth/register", {
+          method: "POST",
+          body: { full_name, email, password },
+        });
+        CS.saveSession(res.access_token, res.user);
+        window.location.href = "dashboard.html";
+      } catch (err) {
+        CS.showAlert("alertBox", err.message, "danger");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="bi bi-person-plus me-1"></i> Create Account`;
+      }
+    });
+  </script>
+</body>
+</html>

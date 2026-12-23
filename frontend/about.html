@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About CyberShield 360 — CyberShield 360</title>
+  <link href="assets/vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/styles.css" rel="stylesheet">
+</head>
+<body>
+  <div class="cs-app" id="cs-shell">
+    <div class="cs-main">
+      <header class="cs-topbar" id="cs-topbar"></header>
+      <main class="cs-content">
+        <div id="alertBox"></div>
+        <div class="cs-card"><p>CyberShield 360 helps you check suspicious links, messages and Android apps, learn safe habits and keep a record of incidents.</p>
+          <h2 class="cs-card-title">How results are produced</h2>
+          <ul><li>Links are checked by rules on the address text. They are never opened.</li><li>Messages are checked by Gemini when a key is configured, otherwise by built-in rules. Each report names which one was used.</li><li>APK files are read, never run. This is static analysis and not an antivirus scan.</li></ul>
+          <h2 class="cs-card-title">Privacy</h2><p class="mb-0">Login is switched off, so everyone using this installation shares one record list. Do not expose it to a public network. With Gemini configured, message and chat text is sent to Google.</p></div>
+      </main>
+    </div>
+  </div>
+  <script src="assets/vendor/bootstrap.bundle.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    initAppLayout({ active: "about", title: "About CyberShield 360" });
+
+  </script>
+</body>
+</html>
